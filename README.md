@@ -1,144 +1,57 @@
 # BloodLink
-**Connecting Donors, Saving Lives**
 
-BloodLink is a Java-based educational platform for coordinating voluntary blood donations through hospitals and blood banks. It addresses fragmented donor discovery and request tracking with a shared, privacy-conscious demonstration workspace.
+BloodLink is a browser-based React and TypeScript demo for coordinating fictional blood donation offers, requests and appointments. All participants and facilities are simulated. For an actual medical need, contact a healthcare facility directly.
 
-## Getting started
+## Run locally
 
-Install Java 21 and Maven, then run
+Use Node.js 22.12 or newer.
 
-```bash
-mvn clean install
-mvn spring-boot:run
+```sh
+npm install
+npm run dev
 ```
 
-Open http://localhost:8080. To run the packaged application
+Open the local URL printed by Vite. The login form starts with the donor credentials filled in. You can also register a fictional profile or use the four quick-login buttons.
 
-```bash
-mvn clean package
-java -jar target/bloodlink.jar
-```
-
-The application generates fictional data in `data/bloodlink.json` on first launch. Set `BLOODLINK_DATA` to change the storage directory. Stop the application before manually replacing the file. The admin workspace also provides a destructive demo reset.
-
-## Demo accounts
-
-| Role | Email | Password |
-|---|---|---|
-| Administrator | admin@bloodlink.demo | Admin@123 |
+| Role | Demo email | Password |
+| --- | --- | --- |
 | Donor | donor@bloodlink.demo | Donor@123 |
 | Recipient | recipient@bloodlink.demo | Recipient@123 |
 | Hospital | hospital@bloodlink.demo | Hospital@123 |
+| Administrator | admin@bloodlink.demo | Admin@123 |
 
-Quick login is available on the login page. The hospital account represents the first fictional facility. New accounts can participate as both donors and recipients.
+## Try a donation
 
-## Architecture
+1. Sign in as the donor and publish a donation offer.
+2. Switch to Recipient in the sidebar, open Find donors, and request the offer.
+3. Switch back to Donor, open Donation offers, and accept the request.
+4. Open Appointments, pick a facility, date and time, and confirm the booking. Use Evergreen Medical Centre in Bengaluru to try the default hospital account.
+5. Switch to Hospital and confirm the simulated donation under Appointments. The participants can now see it in Donation history and download the certificate.
 
-Spring Boot MVC serves Thymeleaf pages and authenticated JSON endpoints. Java services own workflow validation, donor ranking, security checks, notifications, simulation and persistence. Jackson writes an atomic JSON snapshot under a synchronized service lock. No external database or API is required. Bootstrap data uses a fixed random seed and dates relative to startup.
+Recipients can also create a blood request first. A donor with the requested group can respond in Blood requests. The recipient accepts the response in Donation offers. Use Settings → Explore a participant’s view to try an individual seeded participant. Hospitals only manage appointments for the facility selected in their profile.
 
-```mermaid
-flowchart LR
- Browser --> MVC[Spring MVC / Security]
- MVC --> Services[Java services]
- Services --> Store[In-memory collections]
- Store --> JSON[Jackson JSON file]
- Scheduler --> Services
- Services --> Charts[Workspace / Chart.js]
+## Workspace
+
+- Find donors lists published, available offers with search and blood group and city filters.
+- Blood requests supports responding, filtering, saving and copying a link to an individual request.
+- Blood banks lists fictional facilities and their simulated inventory.
+- Appointments supports scheduling, rescheduling, cancellation, hospital confirmation and PDF receipts.
+- Messages supports participant conversations, simulated replies, blocking and reporting.
+- Notifications supports unread filtering, marking updates as read and deletion.
+- Analytics displays community totals and historical trends with CSV export. Administrators can review conversation reports.
+- Settings includes profile editing, themes, demo participant selection, simulation controls and local data export and reset.
+
+## Architecture and limitations
+
+Vite serves the frontend. Zustand persists the demo dataset to localStorage. The services under `src/services` apply the workflow rules and simulated latency. Data stays in the same browser and origin. Demo credentials and role switching are intended for exploration. Use fictional information only.
+
+## Checks and deployment
+
+```sh
+npm test
+npm run test:e2e
+npm run build
+npm run preview
 ```
 
-## Use cases
-
-```mermaid
-flowchart LR
- Donor --> Profile
- Donor --> PublishOffer
- Donor --> Respond
- Recipient --> CreateRequest
- Recipient --> FindDonors
- Recipient --> AcceptOffer
- Hospital --> ConfirmDonation
- Hospital --> Inventory
- Admin --> ManageAccounts
- Admin --> Simulation
-```
-
-## Data model
-
-```mermaid
-classDiagram
- User <|-- Donor
- User <|-- Recipient
- User --> DonationOffer
- User --> BloodRequest
- BloodRequest --> DonationOffer
- DonationOffer --> Appointment
- Appointment --> DonationRecord
- Hospital --> Appointment
- User --> Notification
- Conversation --> Message
-```
-
-## Donation coordination
-
-```mermaid
-sequenceDiagram
- participant R as Recipient
- participant B as BloodLink
- participant D as Donor
- participant H as Hospital
- R->>B: Create request and request offer
- B->>D: Notify
- D->>B: Accept
- R->>B: Schedule appointment
- B->>H: Show appointment
- H->>B: Confirm completed donation
- B->>B: Update confirmed units
- B->>R: Notify progress
-```
-
-A donor can also respond to a request first. The recipient accepts the response before scheduling. Only the participating hospital can confirm a donation. Request fulfillment counts confirmed units, and appointment conflicts are checked under the same lock as scheduling.
-
-## Data flow
-
-```mermaid
-flowchart TD
- Form --> Validation
- Validation --> Authorization
- Authorization --> Workflow
- Workflow --> Collections
- Collections --> Snapshot
- Workflow --> Notifications
- Collections --> Analytics
-```
-
-## Features and implementation
-
-- Java 21, Spring Boot, Spring MVC, Spring Security, BCrypt, Thymeleaf, HTML, CSS, JavaScript, Chart.js and PDFBox.
-- Role-aware workspaces, donor discovery, blood requests, offers, appointments, private coordination messages, notifications, simulated inventory and demo certificates.
-- Administrative account controls, activity logs and simulation controls.
-- Java collections and streams support matching and analytics. User subclasses illustrate inheritance, while services encapsulate coordination rules and JSON file handling.
-- Spring scheduling supplies background demonstration activity. Writes and conflicting appointment checks are synchronized.
-- Donor matching filters available donors by the requested group and excludes appointments on the requested date. It ranks city, date and facility preferences. Relevance is a coordination score and has no clinical meaning.
-- The educational blood-group reference covers simplified red-cell compatibility. Other components require separate assessment.
-
-## Testing
-
-```bash
-mvn test
-```
-
-Tests cover registration, both coordination paths, persistence, conflicts, matching, reference mapping, notifications, login, CSRF and role authorization.
-
-## Screenshots
-
-![BloodLink landing page](screenshots/landing.png)
-
-Sign in with a demo account to explore the role workspaces.
-
-## Advantages and limitations
-
-The application runs locally without paid services and provides reproducible fictional data. It is an academic demonstration, with simulated identity and notifications. It has no clinical certification, external verification, emergency dispatch or production healthcare safeguards. Never enter real patient records. Qualified professionals must determine eligibility and perform laboratory testing and crossmatching. Contact healthcare facilities or emergency services directly in critical situations.
-
-## Future enhancements
-
-Production deployment would require independently reviewed security, identity verification, protected storage, audit retention, accessibility testing and clinical governance.
+The browser tests use local Google Chrome with isolated profiles and a separate Vite server. Deploy the contents of `dist/` on a static host with SPA fallback to `index.html` for client routes.
