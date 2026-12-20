@@ -1,0 +1,2 @@
+import {api,requireUser} from './mockServer';import {useStore} from '../store/useStore';
+export const notificationService={read:(id?:string)=>api(()=>{const u=requireUser();useStore.getState().transaction(db=>db.notifications.filter(n=>n.userId===u.id&&(!id||n.id===id)).forEach(n=>n.read=true))}),remove:(id:string)=>api(()=>{const u=requireUser();useStore.getState().transaction(db=>{db.notifications=db.notifications.filter(n=>n.id!==id||n.userId!==u.id)})})};

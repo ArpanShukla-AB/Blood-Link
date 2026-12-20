@@ -1,3 +1,8 @@
+node_modules/
+dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
 target/
 data/*.json
 data/*.tmp
